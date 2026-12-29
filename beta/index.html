@@ -50,56 +50,114 @@
       aspect-ratio: 16 / 9;
     }
 
+    /*
+      The first loading picture of the game (LoadingPlate, LoadingCoin and LoadingBar in the project): the same painting, the coin and the bar in the same place, so
+      the game takes over without a seam. Measures are units of the game's screen: 1080 to its height, 720 on a phone.
+    */
     #loading {
-      --progress-track: linear-gradient(#100d14, #211720);
-      --progress-fill: linear-gradient(180deg, #f0be70 0%, #bb6b45 23%, #912b39 65%, #5a2029 100%);
+      container-type: size;
       position: absolute;
       inset: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      align-content: center;
-      justify-items: center;
-      gap: clamp(6px, 1.3vw, 16px);
-      padding: 8px;
-      text-align: center;
-      background: radial-gradient(ellipse at 50% 44%, #301a29, #17101f 53%, #0c090e 88%);
+      overflow: hidden;
+      background: #0b1122 url("loading-picture.jpg") center / cover;
+      transition: opacity .3s;
     }
 
+    #loading.gone { opacity: 0; }
     #loading[hidden], #loading [hidden] { display: none; }
 
-    #loading-coin { width: min(24%, 8.5rem); }
-    #loading-coin img { display: block; width: 100%; height: auto; }
+    #stage {
+      --unit: calc(100cqh / 1080);
+      --bar-wide: 680;
+      --bar-high: 40;
+      --bar-low: 204;
+      --coin: 196;
+      --coin-low: 260;
+      position: absolute;
+      inset: 0;
+    }
+
+    @media (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 500px) {
+      #stage {
+        --unit: calc(100cqh / 720);
+        --bar-wide: 600;
+        --bar-high: 38;
+        --bar-low: 166;
+        --coin: 156;
+        --coin-low: 212;
+      }
+    }
+
+    /* One turn in 36 pictures, six by six. Only transforms move, so it keeps turning while the page is busy starting the game. */
+    #coin {
+      position: absolute;
+      left: 50%;
+      bottom: calc(var(--coin-low) * var(--unit));
+      width: calc(var(--coin) * var(--unit));
+      aspect-ratio: 1;
+      transform: translateX(-50%);
+      overflow: hidden;
+    }
+
+    #coin div { width: 600%; height: 600%; animation: coin-rows 2.8s steps(6) infinite; }
+    #coin img { display: block; width: 100%; height: 100%; animation: coin-columns calc(2.8s / 6) steps(6) infinite; }
+    @keyframes coin-rows { to { transform: translateY(-100%); } }
+    @keyframes coin-columns { to { transform: translateX(-100%); } }
+
+    #bar {
+      --edge: calc(9 * var(--unit));
+      position: absolute;
+      left: 50%;
+      bottom: calc(var(--bar-low) * var(--unit));
+      width: calc(var(--bar-wide) * var(--unit));
+      height: calc(var(--bar-high) * var(--unit));
+      transform: translateX(-50%);
+    }
+
+    #bar img {
+      position: absolute;
+      inset: calc(-10 * var(--unit));
+      width: calc(100% + 20 * var(--unit));
+      height: calc(100% + 20 * var(--unit));
+    }
+
+    #gold {
+      position: absolute;
+      left: calc(15.6 * var(--unit));
+      top: calc(11 * var(--unit));
+      bottom: calc(11 * var(--unit));
+      width: calc((100% - 31.2 * var(--unit)) * var(--filled, 0));
+      overflow: hidden;
+      background: linear-gradient(#ffe9bc, #ffc970 50%, #d99a3e 50%, #8a5519);
+      clip-path: polygon(0 50%, var(--edge) 0, calc(100% - var(--edge)) 0, 100% 50%, calc(100% - var(--edge)) 100%, var(--edge) 100%);
+      transition: width .5s ease-out;
+    }
+
+    #gold::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 44%, #fff4e080 45% 55%, transparent 56%);
+      animation: gleam 1.7s linear infinite;
+    }
+
+    @keyframes gleam { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      #coin div, #coin img, #gold::after { animation: none; }
+      #gold::after { content: none; }
+    }
 
     #status {
-      max-width: 90%;
-      color: #f0debe;
-      font: bold clamp(.75rem, 1.8vw, 1rem) Georgia, serif;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      text-shadow: 0 2px 3px #0c090e;
+      position: absolute;
+      inset: auto 0 18%;
+      color: #f7e3bd;
+      font: bold clamp(.85rem, 2vw, 1.2rem) Georgia, serif;
+      text-align: center;
+      text-shadow: 0 2px 3px #02040a;
     }
 
-    #progress-frame {
-      box-sizing: border-box;
-      width: min(68%, 22rem);
-      padding: 3px 4px;
-      background: linear-gradient(#b09573, #665047 43%, #3e2a25 58%, #785640);
-      clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
-    }
-
-    #progress {
-      appearance: none;
-      display: block;
-      width: 100%;
-      height: clamp(8px, 1.3vw, 12px);
-      border: 0;
-      background: var(--progress-track);
-      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
-    }
-
-    #progress::-webkit-progress-bar { background: var(--progress-track); }
-    #progress::-webkit-progress-value { background: var(--progress-fill); }
-    #progress::-moz-progress-bar { background: var(--progress-fill); }
+    .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
     footer { display: flex; justify-content: flex-end; height: 44px; align-items: center; }
 
@@ -114,21 +172,19 @@
       cursor: pointer;
     }
   </style>
-  <script src="Build/asset-parts-c11737f946ead27c.js"></script>
+  <script src="Build/asset-parts-ebe47d3a1dd0eec5.js"></script>
 </head>
 <body>
   <main>
     <div id="screen">
       <canvas id="unity-canvas" width="1920" height="1080" tabindex="0" aria-label="Lootgrave game"></canvas>
       <div id="loading">
-        <picture id="loading-coin">
-          <source media="(prefers-reduced-motion: reduce)" srcset="loading-coin.png">
-          <img src="loading-coin.gif" width="192" height="192" alt="">
-        </picture>
-        <span id="status" role="status">Loading Lootgrave…</span>
-        <div id="progress-frame">
-          <progress id="progress" max="1" value="0" aria-label="Game loading progress"></progress>
+        <div id="stage">
+          <div id="coin"><div><img src="loading-coin.webp" alt=""></div></div>
+          <div id="bar"><img src="loading-bar.webp" alt=""><div id="gold"></div></div>
         </div>
+        <progress class="unseen" id="progress" max="1" value="0" aria-label="Loading Lootgrave"></progress>
+        <span id="status" role="alert" hidden></span>
       </div>
     </div>
     <footer><button id="fullscreen" type="button" hidden>Fullscreen</button></footer>
@@ -136,40 +192,48 @@
   <script>
     const canvas = document.querySelector("#unity-canvas");
     const loading = document.querySelector("#loading");
-    const loadingCoin = document.querySelector("#loading-coin");
+    const stage = document.querySelector("#stage");
+    const gold = document.querySelector("#gold");
     const status = document.querySelector("#status");
-    const progressFrame = document.querySelector("#progress-frame");
     const progress = document.querySelector("#progress");
     const fullscreen = document.querySelector("#fullscreen");
     const showError = (error) => {
       console.error(error);
       status.textContent = "Lootgrave could not start. Reload to try again.";
-      loadingCoin.hidden = true;
-      progressFrame.hidden = true;
+      status.hidden = false;
+      stage.hidden = true;
+      loading.classList.remove("gone");
       loading.hidden = false;
+    };
+    // The page fills the first half of the bar. The game goes on from there: FilledByThePage in LoadingWatch.cs.
+    const filledByThePage = 0.5;
+    const showProgress = (value) => {
+      progress.value = value;
+      gold.style.setProperty("--filled", value * filledByThePage);
     };
 
     const config = {
       arguments: [],
-      dataUrl: "Build/4cd9bee127d1fe87ecc396be74bbcf5b.data.unityweb",
-      frameworkUrl: "Build/a2407c4984d6d088ddefacc906ee8fb6.framework.js.unityweb",
-      codeUrl: "Build/154eebdcd0e8ccfd9b3276342e4eeed8.wasm.unityweb",
+      dataUrl: "Build/1f395eebbed9398c551bd4178a1ff0bf.data.unityweb",
+      frameworkUrl: "Build/7e2f7aff6420431f54e00744bfca8b9b.framework.js.unityweb",
+      codeUrl: "Build/6c956caf986fa0ccc1415da63a197c2b.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       fullscreenElementID: "screen",
       companyName: "Lootgrave",
       productName: "Lootgrave ART023",
-      productVersion: "0.1.0",
+      productVersion: "0.2.0",
       autoSyncPersistentDataPath: true,
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
     };
 
     const loader = document.createElement("script");
-    loader.src = "Build/c5c9ecc15ab60557ec31ae1ac4c0e67d.loader.js";
+    loader.src = "Build/0e320daf57c42288ddf828ecc8e029ba.loader.js";
     loader.onerror = showError;
     loader.onload = async () => {
       try {
-        const game = await createUnityInstance(canvas, config, (value) => { progress.value = value; });
-        loading.hidden = true;
+        const game = await createUnityInstance(canvas, config, showProgress);
+        loading.classList.add("gone");
+        setTimeout(() => { loading.hidden = loading.classList.contains("gone"); }, 400);
         fullscreen.hidden = !document.fullscreenEnabled;
         fullscreen.addEventListener("click", () => {
           canvas.focus();
